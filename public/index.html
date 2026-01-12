@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LT Backend - Authentication</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 16px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .form-container {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 18px;
+            color: #999;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .link a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .user-info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .user-info h3 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .user-info p {
+            margin-bottom: 10px;
+            color: #666;
+        }
+
+        .user-info strong {
+            color: #333;
+        }
+
+        .btn-logout {
+            background: #dc3545;
+            color: white;
+            margin-top: 15px;
+        }
+
+        .btn-logout:hover {
+            background: #c82333;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .shake {
+            animation: shake 0.5s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 LT Backend</h1>
+            <p>Authentication System</p>
+        </div>
+
+        <div id="loginForm" class="form-container">
+            <div id="loginMessage" class="message"></div>
+            
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="loginEmail">📧 Email</label>
+                    <input type="email" id="loginEmail" placeholder="example@email.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">🔒 Mật khẩu</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="loginPassword" placeholder="••••••••" required>
+                        <span class="toggle-password" onclick="togglePassword('loginPassword')">👁️</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="loginBtn">
+                    Đăng nhập
+                </button>
+            </form>
+
+            <div class="link">
+                <a href="#" onclick="showPage('forgot'); return false;">Quên mật khẩu?</a>
+            <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Tạo tài khoản mới</h2>
+            </div>
+            <div class="link">
+                Chưa có tài khoản? <a href="#" onclick="showPage('register'); return false;">Đăng ký ngay</a>
+            </div>
+        </div>
+
+        <div id="registerForm" class="form-container hidden">
+            <div id="registerMessage" class="message"></div>
+            
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="registerUsername">👤 Tên người dùng</label>
+                    <input type="text" id="registerUsername" placeholder="username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="registerEmail">📧 Email</label>
+                    <input type="email" id="registerEmail" placeholder="example@email.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="registerPassword">🔒 Mật khẩu</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="registerPassword" placeholder="••••••••" required>
+                        <span class="toggle-password" onclick="togglePassword('registerPassword')">👁️</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="registerConfirmPassword">🔒 Xác nhận mật khẩu</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="registerConfirmPassword" placeholder="••••••••" required>
+                        <span class="toggle-password" onclick="togglePassword('registerConfirmPassword')">👁️</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="registerBtn">
+                    Đăng ký
+                </button>
+
+            <div class="link">
+                Đã có tài khoản? <a href="#" onclick="showPage('login'); return false;">Đăng nhập</a>
+            </div>
+        </div>
+
+        <div id="forgotForm" class="form-container hidden">
+            <h2 style="text-align: center; color: #333; margin-bottom: 20px;">Quên mật khẩu</h2
+        <div id="forgotForm" class="form-container hidden">
+            <div id="forgotMessage" class="message"></div>
+            
+            <form onsubmit="handleForgotPassword(event)">
+                <div class="form-group">
+                    <label for="forgotEmail">📧 Email</label>
+                    <input type="email" id="forgotEmail" placeholder="example@email.com" required>
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        Nhập email để nhận link đặt lại mật khẩu
+                    </small>
+
+            <div class="link">
+                <a href="#" onclick="showPage('login'); return false;">← Quay lại đăng nhập</a>
+            </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="forgotBtn">
+                    Gửi yêu cầu
+                </button>
+            </form>
+        </div>
+
+        <div id="dashboard" class="form-container hidden">
+            <div class="user-info">
+                <h3>👋 Xin chào!</h3>
+                <p><strong>ID:</strong> <span id="userId"></span></p>
+                <p><strong>Username:</strong> <span id="username"></span></p>
+                <p><strong>Email:</strong> <span id="userEmail"></span></p>
+                <p><strong>Ngày tạo:</strong> <span id="createdAt"></span></p>
+                
+                <button class="btn btn-logout" onclick="handleLogout()">
+                    Đăng xuất
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DEMO MODE - Không cần backend!
+        let currentUser = JSON.parse(localStorage.getItem('demoUser') || 'null');
+
+        window.onload = () => {
+            // Mặc định hiển thị trang đăng nhập
+            showPage('login');
+            // Nếu đã có người dùng trong localStorage thì vào thẳng dashboard
+            if (currentUser) {
+                showDashboard();
+            }
+        };
+
+        // Điều hướng giữa các trang (login/register/forgot/dashboard)
+        function showPage(page) {
+            ['loginForm', 'registerForm', 'forgotForm', 'dashboard']
+                .forEach(id => document.getElementById(id).classList.add('hidden'));
+
+            if (page === 'login') {
+                document.getElementById('loginForm').classList.remove('hidden');
+            } else if (page === 'register') {
+                document.getElementById('registerForm').classList.remove('hidden');
+            } else if (page === 'forgot') {
+                document.getElementById('forgotForm').classList.remove('hidden');
+            } else if (page === 'dashboard') {
+                document.getElementById('dashboard').classList.remove('hidden');
+            }
+        }
+
+        // Hiển thị/ẩn mật khẩu
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const icon = input.nextElementSibling;
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                icon.textContent = '👁️';
+            }
+        }
+
+        // Hiển thị thông báo
+        function showMessage(elementId, message, type) {
+            const messageEl = document.getElementById(elementId);
+            messageEl.textContent = message;
+            messageEl.className = `message ${type}`;
+            messageEl.style.display = 'block';
+
+            if (type === 'error') {
+                messageEl.parentElement.classList.add('shake');
+                setTimeout(() => {
+                    messageEl.parentElement.classList.remove('shake');
+                }, 500);
+            }
+
+            setTimeout(() => {
+                messageEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // Xử lý đăng nhập (demo)
+        function handleLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = 'Đang đăng nhập...';
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+
+            setTimeout(() => {
+                const savedUser = localStorage.getItem('demoUser');
+                
+                if (savedUser) {
+                    const user = JSON.parse(savedUser);
+                    if (user.email === email && user.password === password) {
+                        currentUser = user;
+                        showMessage('loginMessage', 'Đăng nhập thành công! 🎉', 'success');
+                        setTimeout(() => {
+                            showDashboard();
+                        }, 600);
+                    } else {
+                        showMessage('loginMessage', 'Email hoặc mật khẩu không đúng!', 'error');
+                    }
+                } else {
+                    showMessage('loginMessage', 'Tài khoản không tồn tại. Vui lòng đăng ký!', 'error');
+                }
+
+                btn.disabled = false;
+                btn.textContent = 'Đăng nhập';
+            }, 600);
+        }
+
+        // Xử lý đăng ký (demo)
+        function handleRegister(e) {
+            e.preventDefault();
+            const btn = document.getElementById('registerBtn');
+            btn.disabled = true;
+            btn.textContent = 'Đang đăng ký...';
+
+            const username = document.getElementById('registerUsername').value;
+            const email = document.getElementById('registerEmail').value;
+            const password = document.getElementById('registerPassword').value;
+            const confirmPassword = document.getElementById('registerConfirmPassword').value;
+
+            if (password !== confirmPassword) {
+                showMessage('registerMessage', 'Mật khẩu không khớp!', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Đăng ký';
+                return;
+            }
+
+            if (password.length < 6) {
+                showMessage('registerMessage', 'Mật khẩu phải có ít nhất 6 ký tự!', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Đăng ký';
+                return;
+            }
+
+            setTimeout(() => {
+                const user = {
+                    id: 'demo_' + Date.now(),
+                    username,
+                    email,
+                    password,
+                    createdAt: new Date().toISOString()
+                };
+
+                localStorage.setItem('demoUser', JSON.stringify(user));
+                currentUser = user;
+                
+                showMessage('registerMessage', 'Đăng ký thành công! 🎉', 'success');
+                setTimeout(() => {
+                    showDashboard();
+                }, 600);
+
+                btn.disabled = false;
+                btn.textContent = 'Đăng ký';
+            }, 600);
+        }
+
+        // Xử lý quên mật khẩu (demo)
+        function handleForgotPassword(e) {
+            e.preventDefault();
+            const btn = document.getElementById('forgotBtn');
+            btn.disabled = true;
+            btn.textContent = 'Đang gửi...';
+
+            const email = document.getElementById('forgotEmail').value;
+
+            setTimeout(() => {
+                showMessage('forgotMessage', 'Email đã được gửi! Kiểm tra hộp thư của bạn. 📧', 'success');
+                document.getElementById('forgotEmail').value = '';
+                
+                btn.disabled = false;
+                btn.textContent = 'Gửi yêu cầu';
+            }, 600);
+        }
+
+        // Hiển thị dashboard
+        function showDashboard() {
+            showPage('dashboard');
+            document.getElementById('userId').textContent = currentUser.id;
+            document.getElementById('username').textContent = currentUser.username;
+            document.getElementById('userEmail').textContent = currentUser.email;
+            document.getElementById('createdAt').textContent = new Date(currentUser.createdAt).toLocaleDateString('vi-VN');
+        }
+
+        // Đăng xuất
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('demoUser');
+            showPage('login');
+            document.querySelectorAll('input').forEach(input => input.value = '');
+        }
+    </script>
+</body>
+</html>
